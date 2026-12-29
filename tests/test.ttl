@@ -1,0 +1,18 @@
+@prefix cim: <http://iec.ch/TC57/FTN_49_PR52_2023#> .
+@prefix m: <http://example.org/model#> .
+
+m:TR1 a cim:PowerTransformer ;
+    cim:IdentifiedObject.name "Transformator 1" .
+
+m:TR2 a cim:PowerTransformer ;
+    cim:IdentifiedObject.name "Transformator 2" .
+
+m:T1 a cim:Terminal ;
+    cim:IdentifiedObject.name "Terminal 1" ;
+    cim:Terminal.ConductingEquipment m:TR1 ;
+    cim:Terminal.phases cim:PhaseCode.ABC .
+
+m:T2 a cim:Terminal ;
+    cim:IdentifiedObject.name "Terminal 2" ;
+    cim:Terminal.ConductingEquipment m:TR1 ;
+    cim:Terminal.phases cim:PhaseCode.ABC .

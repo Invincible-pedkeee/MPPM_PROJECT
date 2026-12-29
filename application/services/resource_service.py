@@ -34,20 +34,48 @@ def _describe(subject: URIRef) -> dict:
 
 def get_values(uid: str) -> dict | None:
     # Čitanje jednog resursa, ili None ako ga nema u modelu.
-    # TODO
-    raise NotImplementedError
+    with store.lock:
+        subject = _subject(uid)
+
+        if (subject, None, None) not in store.graph:
+            return None
+
+        return _describe(subject)
 
 
 def get_extent_values(uid: str) -> list[dict] | None:
     # Čitanje niza resursa za isti tip entiteta, ili None ako ga nema u modelu.
-    # TODO
-    raise NotImplementedError
+    with store.lock:
+        resource_type = store.graph.value(_subject(uid), RDF.type)
+
+        if resource_type is None:
+            return None
+
+        subjects = store.graph.subjects(RDF.type, resource_type)
+
+        return [_describe(node) for node in sorted(subjects)]
 
 
 def get_related_values(uid: str) -> list[dict] | None:
     # Čitanje referenciranog resursa, ili None ako ga nema u modelu.
-    # TODO
-    raise NotImplementedError
+    with store.lock:
+        subject = _subject(uid)
+
+        if (subject, None, None) not in store.graph:
+            return None
+
+        related = set()
+
+        for prop, value in store.graph.predicate_objects(subject):
+            if prop != RDF.type and store.profile.property_kind(prop) == "association":
+                if isinstance(value, URIRef) and (value, RDF.type, None) in store.graph:
+                    related.add(value)
+
+        for node, prop in store.graph.subject_predicates(subject):
+            if prop != RDF.type and store.profile.property_kind(prop) == "association":
+                related.add(node)
+
+        return [_describe(node) for node in sorted(related)]
 
 
 def _follow(nodes: set[URIRef], association: str, predicates: set[Node]) -> set[URIRef]:
@@ -91,6 +119,12 @@ def get_descendent_values(
         for node in sorted(found):
             resources.append(_describe(node))
         
-        # TODO
-        # ...
+        if properties:
+            for resource in resources:
+                for group in ("attributes", "associations", "enumerations"):
+                    resource[group] = {
+                        name: value for name, value in resource[group].items()
+                        if name in properties
+                    }
+
         return resources
