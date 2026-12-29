@@ -3,10 +3,25 @@ from application.shacl_validator.shacl_validator import load_shapes, validate_gr
 
 
 def validate(content: bytes) -> dict:
-    # TODO
-    raise NotImplementedError
+    shapes = load_shapes(content.decode("utf-8-sig"))
+
+    with store.lock:
+        conforms, report = validate_graph(store.graph, shapes)
+
+    return {
+        "conforms": conforms,
+        "report": report
+    }
 
 
 def upload_shapes(content: bytes) -> dict:
-    # TODO
-    raise NotImplementedError
+    shapes = load_shapes(content.decode("utf-8-sig"))
+
+    with store.lock:
+        store.shapes = shapes
+        store.save_shapes()
+
+    return {
+        "message": "Shapes loaded",
+        "triples": len(shapes)
+    }
