@@ -1,0 +1,2 @@
+profiles/*.xml binary
+start.cmd text eol=crlf
