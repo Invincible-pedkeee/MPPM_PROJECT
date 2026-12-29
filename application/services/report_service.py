@@ -5,12 +5,26 @@ from application.cim_profile.cim_profile import local_name
 
 # Za svaku klasu prikaži broj njenih instanci (?type, ?count), sortirano od najvećeg.
 TYPE_COUNTS = """
-    # TODO
+SELECT ?type (COUNT(DISTINCT ?resource) AS ?count)
+WHERE {
+    ?resource a ?type .
+}
+GROUP BY ?type
+ORDER BY DESC(?count) ?type
 """
 
 # Prikaži imena koja ima više resursa, koliko ih je i koji su to resursi (?name, ?count, ?resources).
 DUPLICATE_NAMES = """
-    # TODO
+PREFIX cim: <http://iec.ch/TC57/FTN_49_PR52_2023#>
+
+SELECT ?name (COUNT(DISTINCT ?resource) AS ?count)
+       (GROUP_CONCAT(DISTINCT STR(?resource); SEPARATOR=", ") AS ?resources)
+WHERE {
+    ?resource cim:IdentifiedObject.name ?name .
+}
+GROUP BY ?name
+HAVING (COUNT(DISTINCT ?resource) > 1)
+ORDER BY DESC(?count) ?name
 """
 
 # Izaberi jednu vezu iz svog profila kod koje više resursa pokazuje na jedan (npr. Terminal.ConductingEquipment,
@@ -18,7 +32,19 @@ DUPLICATE_NAMES = """
 # Za svaki resurs na koji se pokazuje prikaži tip, ime, broj resursa koji pokazuju na njega i same te resurse
 # (?parent, ?type, ?name, ?count, ?children).
 CHILDREN_COUNTS = """
-    # TODO
+PREFIX cim: <http://iec.ch/TC57/FTN_49_PR52_2023#>
+
+SELECT ?parent ?type ?name (COUNT(DISTINCT ?child) AS ?count)
+       (GROUP_CONCAT(DISTINCT STR(?child); SEPARATOR=", ") AS ?children)
+WHERE {
+    ?child cim:Terminal.ConductingEquipment ?parent .
+    ?parent a ?type .
+    OPTIONAL {
+        ?parent cim:IdentifiedObject.name ?name .
+    }
+}
+GROUP BY ?parent ?type ?name
+ORDER BY DESC(?count) ?parent ?type ?name
 """
 
 
